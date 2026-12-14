@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 import numpy as np
+from tqdm import tqdm
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
@@ -205,56 +206,95 @@ def simulate_playoffs(player_stats: pd.DataFrame, team_avg: pd.DataFrame,
                       schedule: pd.DataFrame, teams: list[dict]):
     # week 15
 
-    semi1 = 0
-    semi2 = 0
     if simulate_game(4, 5, 15, player_stats, team_avg, schedule, teams):
         semi1 = 4
+        consol3 = 5
     else:
         semi1 = 5
+        consol3 = 4
 
     if simulate_game(3, 6, 15, player_stats, team_avg, schedule, teams):
         semi2 = 3
+        consol4 = 6
     else:
         semi2 = 6
+        consol4 = 3
 
     # week 16
     
-    final1 = 0
-    final2 = 0
     if simulate_game(1, semi1, 16, player_stats, team_avg, schedule, teams):
         final1 = 1
+        consol1 = semi1
     else:
         final1 = semi1
+        consol1 = 1
 
     if simulate_game(2, semi2, 16, player_stats, team_avg, schedule, teams):
         final2 = 2
+        consol2 = semi2
     else:
         final2 = semi2
+        consol2 = 2
 
     # week 17
     
-    winner = 0
-    if simulate_game(final1, final2, 17, player_stats, team_avg, schedule, teams):
-        winner = final1
-    else:
-        winner = final2
+    final_standings = {}
 
-    return teams[winner - 1]['name']
+    if simulate_game(final1, final2, 17, player_stats, team_avg, schedule, teams):
+        final_standings[1] = teams[final1-1]['name']
+        final_standings[2] = teams[final2-1]['name']
+    else:
+        final_standings[1] = teams[final2-1]['name']
+        final_standings[2] = teams[final1-1]['name']
+
+    if simulate_game(consol1, consol2, 17, player_stats, team_avg, schedule, teams):
+        final_standings[3] = teams[consol1-1]['name']
+        final_standings[4] = teams[consol2-1]['name']
+    else:
+        final_standings[3] = teams[consol2-1]['name']
+        final_standings[4] = teams[consol1-1]['name']
+
+    if simulate_game(consol3, consol4, 17, player_stats, team_avg, schedule, teams):
+        final_standings[5] = teams[consol3-1]['name']
+        final_standings[6] = teams[consol4-1]['name']
+    else:
+        final_standings[5] = teams[consol4-1]['name']
+        final_standings[6] = teams[consol3-1]['name']
+
+    return final_standings
 
 
 def monte_carlo_simulate(N, player_stats: pd.DataFrame, team_avg: pd.DataFrame, 
                       schedule: pd.DataFrame, teams: list[dict]):
-    wins_dict = {}
-    for team in teams:
-        wins_dict[team['name']] = 0
+    """Run the playoffs N times and count how often each team finishes in each place.
 
-    for i in np.arange(N):
-        winner = simulate_playoffs(player_stats, team_avg, schedule, teams)
-        wins_dict[winner] += 1
+    Returns a DataFrame with one row per team (in seed order) and one column per place
+    (1-6) holding the number of simulations that team finished there.
+    """
+    print(f"Running simulation {N} times")
+    places = range(1, NUM_TEAMS + 1)
+    placements = {team['name']: {place: 0 for place in places} for team in teams}
 
-    print(wins_dict)
+    for _ in tqdm(range(N), desc="Simulating", unit="sim"):
+        standings = simulate_playoffs(player_stats, team_avg, schedule, teams)
+        for place, name in standings.items():
+            placements[name][place] += 1
 
-    return
+    counts = pd.DataFrame.from_dict(placements, orient="index")
+    counts.index.name = "team"
+    counts.columns.name = "place"
+
+    probs = (counts / N * 100).round(1)
+    probs = probs.sort_values(by=1, ascending=False)
+
+    print("\nFinish probability (%) by place:")
+    print(probs.to_string())
+
+    print("\nProbability to win the league:")
+    for team, pct in probs[1].items():
+        print(f"{team}: {pct:.1f}%")
+
+    return counts
 
 
 if __name__ == "__main__":
@@ -262,10 +302,6 @@ if __name__ == "__main__":
     teams = load_config(player_stats)
     for team in teams:
         print(f"Seed {team['seed']}: {team['name']} ({len(team['players'])} players)")
-    print(player_stats)
-    print(team_avg)
-    pts = predict_performace('Joe Burrow', 'TEN', player_stats, team_avg)
-    print(pts)
 
     lineup = best_lineup(teams[2]["players"], 15, player_stats, team_avg, schedule)
     print(f"\n{teams[2]['name']} best lineup, week 15 "
@@ -273,4 +309,5 @@ if __name__ == "__main__":
     print(lineup.round({"projection": 2}).to_string(index=False))
 
     print(simulate_game(5, 6, 15, player_stats, team_avg, schedule, teams))
-    monte_carlo_simulate(100, player_stats, team_avg, schedule, teams)
+    print(simulate_playoffs(player_stats, team_avg, schedule, teams))
+    monte_carlo_simulate(25, player_stats, team_avg, schedule, teams)
