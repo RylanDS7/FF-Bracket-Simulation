@@ -26,3 +26,14 @@ INT 2, fumble recovery 2, TD 6, safety 2, blocked kick 2, plus a points-allowed 
 
 Points allowed are summed over **all** players, not only the top-N, so they are complete.
 Rerun the scraper after Monday night games to pick up the latest week.
+
+## Data check
+
+```
+python scraper/check_data.py                       # top 12 per position, PPR
+python scraper/check_data.py --top 75 --scoring half_ppr
+```
+
+Writes one chart per position to `data/<season>/plots/` (ignored by git). Each chart has a panel
+per player with a bar for each week, marked BYE, DNP (team played without them) or TBD (not
+played yet). The script also prints a report of duplicate rows, rows per week and DNP weeks.
