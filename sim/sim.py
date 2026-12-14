@@ -82,7 +82,8 @@ def load_config(player_stats: pd.DataFrame, path: Path = CONFIG_PATH) -> list[di
     return sorted(teams, key=lambda t: t["seed"])
 
 
-def predict_performace(player, opponent):
+def predict_performace(player: str, opponent: str, player_stats: pd.DataFrame,
+                       team_avg: pd.DataFrame) -> float:
     pos = player_stats.loc[player_stats['player'] == player, 'position'].iloc[0]
     ratio_mean = player_stats.loc[player_stats['player'] == player, 'ratio_mean'].iloc[0]
     ratio_std = player_stats.loc[player_stats['player'] == player, 'ratio_std'].iloc[0]
@@ -169,6 +170,93 @@ def best_lineup(players: list[str], week: int, player_stats: pd.DataFrame,
     return pd.DataFrame(lineup)
 
 
+def simulate_game(seed1, seed2, week: int, player_stats: pd.DataFrame,
+                team_avg: pd.DataFrame, schedule: pd.DataFrame, teams: list[dict]):
+    lineup1 = best_lineup(teams[seed1 - 1]['players'], week, player_stats, team_avg, schedule)
+    lineup2 = best_lineup(teams[seed2 - 1]['players'], week, player_stats, team_avg, schedule)
+
+    stats = player_stats.set_index("player")
+    avg = team_avg.set_index("team")
+
+    score1 = 0
+    for player in lineup1.player:
+        nfl_team = stats.at[player, "team"]
+        opponent = find_opponent(nfl_team, week, schedule)
+        if opponent is None:
+            projection = 0.0
+        else:
+            projection = predict_performace(player, opponent, player_stats, team_avg)
+        score1 += projection
+
+    score2 = 0
+    for player in lineup2.player:
+        nfl_team = stats.at[player, "team"]
+        opponent = find_opponent(nfl_team, week, schedule)
+        if opponent is None:
+            projection = 0.0
+        else:
+            projection = predict_performace(player, opponent, player_stats, team_avg)
+        score2 += projection
+
+    return score1 > score2 # true if team 1 wins
+
+
+def simulate_playoffs(player_stats: pd.DataFrame, team_avg: pd.DataFrame, 
+                      schedule: pd.DataFrame, teams: list[dict]):
+    # week 15
+
+    semi1 = 0
+    semi2 = 0
+    if simulate_game(4, 5, 15, player_stats, team_avg, schedule, teams):
+        semi1 = 4
+    else:
+        semi1 = 5
+
+    if simulate_game(3, 6, 15, player_stats, team_avg, schedule, teams):
+        semi2 = 3
+    else:
+        semi2 = 6
+
+    # week 16
+    
+    final1 = 0
+    final2 = 0
+    if simulate_game(1, semi1, 16, player_stats, team_avg, schedule, teams):
+        final1 = 1
+    else:
+        final1 = semi1
+
+    if simulate_game(2, semi2, 16, player_stats, team_avg, schedule, teams):
+        final2 = 2
+    else:
+        final2 = semi2
+
+    # week 17
+    
+    winner = 0
+    if simulate_game(final1, final2, 17, player_stats, team_avg, schedule, teams):
+        winner = final1
+    else:
+        winner = final2
+
+    return teams[winner - 1]['name']
+
+
+def monte_carlo_simulate(N, player_stats: pd.DataFrame, team_avg: pd.DataFrame, 
+                      schedule: pd.DataFrame, teams: list[dict]):
+    wins_dict = {}
+    for team in teams:
+        wins_dict[team['name']] = 0
+
+    for i in np.arange(N):
+        winner = simulate_playoffs(player_stats, team_avg, schedule, teams)
+        wins_dict[winner] += 1
+
+    print(wins_dict)
+
+    return
+
+
 if __name__ == "__main__":
     player_stats, team_avg, schedule = load_data()
     teams = load_config(player_stats)
@@ -176,10 +264,13 @@ if __name__ == "__main__":
         print(f"Seed {team['seed']}: {team['name']} ({len(team['players'])} players)")
     print(player_stats)
     print(team_avg)
-    pts = predict_performace('Joe Burrow', 'TEN')
+    pts = predict_performace('Joe Burrow', 'TEN', player_stats, team_avg)
     print(pts)
 
     lineup = best_lineup(teams[2]["players"], 15, player_stats, team_avg, schedule)
     print(f"\n{teams[2]['name']} best lineup, week 15 "
           f"({lineup.projection.sum():.1f} projected):")
     print(lineup.round({"projection": 2}).to_string(index=False))
+
+    print(simulate_game(5, 6, 15, player_stats, team_avg, schedule, teams))
+    monte_carlo_simulate(100, player_stats, team_avg, schedule, teams)
