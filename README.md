@@ -56,3 +56,16 @@ together). So a ratio of 1 means one player matched what the defense usually giv
 entire position. QB, K and D/ST ratios average about 1, since one player takes nearly all
 the points. RB, WR and TE ratios average about 0.5, 0.35 and 0.5: the top player at each is
 often near 1, and depth players are well below.
+
+## Player ratio stats
+
+```
+python scraper/player_ratio_stats.py
+```
+
+Reads `player_game_ratios.csv` and writes `player_ratio_stats.csv`: one row per player with
+`games`, `ratio_mean`, `ratio_std` (sample standard deviation), `ratio_min`, `ratio_max` and
+`pts_mean`. Only games the player played are counted; byes and missed games are left out
+rather than treated as zeros. `ratio_std` is blank for a player with only one game.
+
+Run order: `fetch_nfl_data.py` → `build_ratios.py` → `player_ratio_stats.py`.
