@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import configparser
+import datetime as dt
+import logging
 import sys
 from pathlib import Path
 
@@ -13,6 +15,7 @@ from tqdm import tqdm
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 CONFIG_PATH = Path(__file__).resolve().parent / "config.in"
+LOG_DIR = Path(__file__).resolve().parent / "logs"
 NUM_TEAMS = 6
 
 rng = np.random.default_rng()
@@ -264,21 +267,53 @@ def simulate_playoffs(player_stats: pd.DataFrame, team_avg: pd.DataFrame,
     return final_standings
 
 
+def make_placement_logger(log_path: Path) -> logging.Logger:
+    """A logger that writes plain lines (no timestamps or levels) to `log_path`."""
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    logger = logging.getLogger(f"placements.{log_path}")
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    handler = logging.FileHandler(log_path, mode="w", encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(handler)
+    return logger
+
+
+def close_logger(logger: logging.Logger) -> None:
+    for handler in list(logger.handlers):
+        handler.close()
+        logger.removeHandler(handler)
+
+
 def monte_carlo_simulate(N, player_stats: pd.DataFrame, team_avg: pd.DataFrame, 
-                      schedule: pd.DataFrame, teams: list[dict]):
+                      schedule: pd.DataFrame, teams: list[dict],
+                      log_path: Path | None = None):
     """Run the playoffs N times and count how often each team finishes in each place.
+
+    Every simulation's final standings are logged to a .txt file, one line per simulation:
+    the simulation number followed by the team names in 1st-6th place, comma-separated.
+    The file defaults to sim/logs/placements_<date>_<time>.txt.
 
     Returns a DataFrame with one row per team (in seed order) and one column per place
     (1-6) holding the number of simulations that team finished there.
     """
+    if log_path is None:
+        log_path = LOG_DIR / f"placements_{dt.datetime.now():%Y%m%d_%H%M%S}.txt"
+    logger = make_placement_logger(log_path)
+    logger.info(f"# {N} simulations, started {dt.datetime.now():%Y-%m-%d %H:%M:%S}")
+    logger.info("# seeds: " + ", ".join(f"{t['seed']}={t['name']}" for t in teams))
+    logger.info("sim," + ",".join(f"place_{p}" for p in range(1, NUM_TEAMS + 1)))
+
     print(f"Running simulation {N} times")
     places = range(1, NUM_TEAMS + 1)
     placements = {team['name']: {place: 0 for place in places} for team in teams}
 
-    for _ in tqdm(range(N), desc="Simulating", unit="sim"):
+    for i in tqdm(range(N), desc="Simulating", unit="sim"):
         standings = simulate_playoffs(player_stats, team_avg, schedule, teams)
         for place, name in standings.items():
             placements[name][place] += 1
+        logger.info(f"{i + 1}," + ",".join(standings[p] for p in sorted(standings)))
+    close_logger(logger)
 
     counts = pd.DataFrame.from_dict(placements, orient="index")
     counts.index.name = "team"
@@ -300,14 +335,6 @@ def monte_carlo_simulate(N, player_stats: pd.DataFrame, team_avg: pd.DataFrame,
 if __name__ == "__main__":
     player_stats, team_avg, schedule = load_data()
     teams = load_config(player_stats)
-    for team in teams:
-        print(f"Seed {team['seed']}: {team['name']} ({len(team['players'])} players)")
 
-    lineup = best_lineup(teams[2]["players"], 15, player_stats, team_avg, schedule)
-    print(f"\n{teams[2]['name']} best lineup, week 15 "
-          f"({lineup.projection.sum():.1f} projected):")
-    print(lineup.round({"projection": 2}).to_string(index=False))
-
-    print(simulate_game(5, 6, 15, player_stats, team_avg, schedule, teams))
-    print(simulate_playoffs(player_stats, team_avg, schedule, teams))
-    monte_carlo_simulate(25, player_stats, team_avg, schedule, teams)
+    N = 10000
+    monte_carlo_simulate(N, player_stats, team_avg, schedule, teams)

@@ -224,3 +224,6 @@ __marimo__/
 
 # Generated data-check charts
 data/*/plots/
+
+# Simulation placement logs
+sim/logs/
