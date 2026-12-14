@@ -1,0 +1,134 @@
+# Fantasy playoff bracket configuration.
+#
+# One section per fantasy team: the section name in [brackets] is the team's name.
+# Exactly 6 teams are required, each with:
+#   seed    - playoff seed, 1 to 6, each used once
+#   players - the team's full roster, starters and bench together, one player per line
+#             (indent each line after the first). The sim picks the starting lineup
+#             (1 QB, 2 RB, 2 WR, 1 TE, 1 FLEX, 1 D/ST, 1 K) from this list each week.
+#
+# Player names must match the "player" column of data/<season>/player_ratio_stats.csv
+# exactly. Team defenses are written as "<NFL team> D/ST", e.g. "MIN D/ST".
+#
+# The rosters below are examples, snake-drafted from the top of the 2026 rankings
+# (16 players each: 9 starters plus a 7-player bench). Replace them with your league's teams.
+
+[Team 1]
+seed = 1
+players =
+    Joe Burrow
+    Trevor Lawrence
+    Jahmyr Gibbs
+    Derrick Henry
+    D'Andre Swift
+    Omarion Hampton
+    Tyler Allgeier
+    Jaxon Smith-Njigba
+    Tee Higgins
+    George Pickens
+    Khalil Shakir
+    KC Concepcion
+    Trey McBride
+    Michael Mayer
+    Ka'imi Fairbairn
+    MIN D/ST
+
+[Team 2]
+seed = 2
+players =
+    Josh Allen
+    Cam Ward
+    Chuba Hubbard
+    Tony Pollard
+    Kyren Williams
+    Braelon Allen
+    Ollie Gordon II
+    CeeDee Lamb
+    Zay Flowers
+    Malik Nabers
+    Stefon Diggs
+    Jalen Coker
+    Isaiah Likely
+    Hunter Henry
+    Jason Sanders
+    CHI D/ST
+
+[Team 3]
+seed = 3
+players =
+    Brock Purdy
+    Kirk Cousins
+    Christian McCaffrey
+    Ashton Jeanty
+    Rhamondre Stevenson
+    Jonah Coleman
+    Quinshon Judkins
+    Amon-Ra St. Brown
+    Justin Jefferson
+    Jameson Williams
+    Parker Washington
+    Tre Tucker
+    George Kittle
+    Pat Freiermuth
+    Spencer Shrader
+    SEA D/ST
+
+[Team 4]
+seed = 4
+players =
+    Dak Prescott
+    Patrick Mahomes
+    Bijan Robinson
+    Kenneth Walker III
+    Chase Brown
+    Emmett Johnson
+    Cam Skattebo
+    Ja'Marr Chase
+    Tetairoa McMillan
+    Puka Nacua
+    Garrett Wilson
+    Devaughn Vele
+    Travis Kelce
+    Dalton Kincaid
+    Tyler Bass
+    SF D/ST
+
+[Team 5]
+seed = 5
+players =
+    Jordan Love
+    Bryce Young
+    James Cook
+    Jonathan Taylor
+    Jaylen Warren
+    Aaron Jones
+    Justice Hill
+    Christian Watson
+    Drake London
+    Luther Burden III
+    Rome Odunze
+    DeVonta Smith
+    Brock Bowers
+    Sam LaPorta
+    Matt Gay
+    PIT D/ST
+
+[Team 6]
+seed = 6
+players =
+    C.J. Stroud
+    Jared Goff
+    Bucky Irving
+    Javonte Williams
+    Blake Corum
+    Bhayshul Tuten
+    Woody Marks
+    Matthew Golden
+    Chris Olave
+    Carnell Tate
+    Nico Collins
+    DJ Moore
+    Harold Fannin Jr.
+    T.J. Hockenson
+    Will Reichard
+    TB D/ST
