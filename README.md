@@ -14,7 +14,7 @@ Needs Python 3.10+ and pandas. Data comes from [nflverse](https://github.com/nfl
 
 | File | One row per | Contents |
 |---|---|---|
-| `players_weekly.csv` | player per game | Top 75 RB/WR/TE and top 40 QB/K/DST by season fantasy points. Stat line plus `pts_ppr`, with `pos_rank`, `season_pts`, `games_played` |
+| `players_weekly.csv` | player per game | Top 75 RB/WR/TE and top 40 QB/K/DST by season fantasy points, plus every player rostered in `sim/config.in`. Stat line plus `pts_ppr`, with `pos_rank`, `season_pts`, `games_played` |
 | `points_allowed.csv` | team per game | Fantasy points a team's defense gave up to each opposing position (`QB_ppr`, `RB_ppr`, ...). `DST_ppr` is what the opposing D/ST scored against this team's offense |
 | `schedule.csv` | game | All regular-season games, including weeks 15-17, with scores, spread and total |
 | `metadata.json` | — | Weeks covered, scoring rules, pending games, sources |

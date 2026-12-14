@@ -2,7 +2,8 @@
 
 Outputs (in data/<season>/):
   players_weekly.csv    one row per player per game, for the top players at each position
-                        (top 75 RB/WR/TE, top 40 QB/K/DST, ranked by total fantasy points)
+                        (top 75 RB/WR/TE, top 40 QB/K/DST, ranked by total fantasy points,
+                        plus anyone rostered in sim/config.in)
   points_allowed.csv    one row per defense per game: fantasy points that defense allowed
                         to each opposing position (QB, RB, WR, TE, K, DST)
   schedule.csv          every regular-season game for the season (incl. weeks 15-17),
@@ -19,6 +20,7 @@ All fantasy points are full PPR.
 from __future__ import annotations
 
 import argparse
+import configparser
 import datetime as dt
 import io
 import json
@@ -34,6 +36,8 @@ TEAM_URL = NFLVERSE + "/stats_team/stats_team_week_{season}.csv"
 SCHEDULE_URL = "https://github.com/nflverse/nfldata/raw/master/data/games.csv"
 
 TOP_N = {"QB": 40, "RB": 75, "WR": 75, "TE": 75, "K": 40, "DST": 40}
+# Players rostered in the sim config are always kept, even outside the top N.
+SIM_CONFIG = Path(__file__).resolve().parent.parent / "sim" / "config.in"
 
 # Kicker scoring (ESPN-style)
 K_RULES = {
@@ -162,10 +166,21 @@ def build_points_allowed(all_rows: pd.DataFrame) -> pd.DataFrame:
     return wide[order].reset_index().sort_values(["week", "defense"]).reset_index(drop=True)
 
 
+def rostered_players(path: Path) -> set[str]:
+    """Every player name listed in the sim's config.in (commented-out lines are skipped)."""
+    parser = configparser.ConfigParser(interpolation=None)
+    if not parser.read(path, encoding="utf-8"):
+        return set()
+    return {line.strip() for name in parser.sections()
+            for line in parser[name].get("players", "").splitlines() if line.strip()}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--season", type=int, default=current_season())
     ap.add_argument("--weeks", default="1-14", help="e.g. 1-14 or 1,2,5-8")
+    ap.add_argument("--config", type=Path, default=SIM_CONFIG,
+                    help="sim config whose rostered players are always included")
     ap.add_argument("--out", type=Path, default=Path(__file__).resolve().parent.parent / "data")
     args = ap.parse_args()
     weeks = parse_weeks(args.weeks)
@@ -196,7 +211,14 @@ def main() -> None:
               .reset_index())
     totals["pos_rank"] = (totals.groupby("position").season_pts
                           .rank(method="first", ascending=False).astype(int))
-    top = totals[totals.pos_rank <= totals.position.map(TOP_N)]
+    rostered = rostered_players(args.config)
+    rostered_ids = set(all_rows[all_rows.player.isin(rostered)].player_id)
+    not_found = rostered - set(all_rows.player)
+    if not_found:
+        print(f"  WARNING: rostered in {args.config.name} but no stats found: "
+              f"{', '.join(sorted(not_found))}", file=sys.stderr)
+    top = totals[(totals.pos_rank <= totals.position.map(TOP_N))
+                 | totals.player_id.isin(rostered_ids)]
     weekly = all_rows.merge(top[["player_id", "pos_rank", "season_pts", "games_played"]],
                             on="player_id")
     weekly["position"] = pd.Categorical(weekly.position, list(TOP_N))

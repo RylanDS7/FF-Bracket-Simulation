@@ -39,6 +39,7 @@ player_id,player,position,pos_rank,team,games,ratio_mean,ratio_std,ratio_min,rat
 00-0035993,Tyler Huntley,QB,38,BAL,5,0.648,0.602,-0.129,1.36,10.94
 00-0040014,Kyle McCord,QB,39,MIA,5,0.65,0.32,0.192,1.074,10.89
 00-0032268,Marcus Mariota,QB,40,WAS,5,0.703,0.726,-0.016,1.85,10.74
+00-0039164,Anthony Richardson,QB,42,IND,4,0.568,0.652,0.012,1.343,11.21
 00-0039139,Jahmyr Gibbs,RB,1,DET,12,1.278,0.545,0.551,2.176,29.41
 00-0036555,Chuba Hubbard,RB,2,CAR,13,1.042,0.492,0.53,2.361,23.35
 00-0033280,Christian McCaffrey,RB,3,SF,13,1.004,0.311,0.732,1.715,21.9
@@ -114,6 +115,8 @@ player_id,player,position,pos_rank,team,games,ratio_mean,ratio_std,ratio_min,rat
 00-0039032,Tyjae Spears,RB,73,TEN,7,0.211,0.173,0.024,0.464,4.41
 00-0037258,Dameon Pierce,RB,74,PHI,3,0.386,0.177,0.189,0.531,10.0
 00-0038685,Chris Brooks,RB,75,GB,8,0.177,0.097,0.052,0.358,3.71
+00-0039874,Jaylen Wright,RB,79,MIA,11,0.112,0.188,-0.004,0.664,2.44
+00-0037197,Isiah Pacheco,RB,106,DET,1,0.39,,0.39,0.39,8.7
 00-0038543,Jaxon Smith-Njigba,WR,1,SEA,13,0.83,0.383,0.138,1.415,25.94
 00-0036358,CeeDee Lamb,WR,2,DAL,13,0.679,0.33,0.092,1.317,22.58
 00-0036963,Amon-Ra St. Brown,WR,3,DET,13,0.605,0.221,0.364,1.101,19.77
@@ -189,6 +192,8 @@ player_id,player,position,pos_rank,team,games,ratio_mean,ratio_std,ratio_min,rat
 00-0040590,Konata Mumpfield,WR,73,LA,12,0.197,0.205,0.0,0.707,5.93
 00-0041100,Josh Cameron,WR,74,JAX,12,0.163,0.129,0.0,0.366,5.89
 00-0034348,Courtland Sutton,WR,75,DEN,12,0.202,0.14,0.0,0.434,5.88
+00-0041029,Jordyn Tyson,WR,96,NO,6,0.247,0.164,0.064,0.532,8.37
+00-0041368,Harrison Wallace III,WR,107,ARI,4,0.308,0.223,0.07,0.548,9.72
 00-0037744,Trey McBride,TE,1,ARI,13,1.282,0.365,0.809,1.993,16.8
 00-0037838,Isaiah Likely,TE,2,NYG,13,1.151,0.68,0.276,2.332,15.64
 00-0033288,George Kittle,TE,3,SF,13,1.08,0.396,0.313,1.734,14.26

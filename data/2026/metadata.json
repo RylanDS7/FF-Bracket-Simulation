@@ -16,7 +16,7 @@
     13,
     14
   ],
-  "generated_at": "2026-12-14T09:56:58",
+  "generated_at": "2026-12-14T10:44:53",
   "scoring_format": "ppr",
   "top_n": {
     "QB": 40,
@@ -30,15 +30,15 @@
     "2026_14_PIT_JAX"
   ],
   "players_per_position": {
-    "QB": 40,
-    "RB": 75,
-    "WR": 75,
+    "QB": 41,
+    "RB": 77,
+    "WR": 77,
     "TE": 75,
     "K": 39,
     "DST": 32
   },
   "rows": {
-    "players_weekly": 3652,
+    "players_weekly": 3678,
     "points_allowed": 414,
     "schedule": 272
   },

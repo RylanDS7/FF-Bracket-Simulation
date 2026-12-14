@@ -179,7 +179,7 @@ if __name__ == "__main__":
     pts = predict_performace('Joe Burrow', 'TEN')
     print(pts)
 
-    lineup = best_lineup(teams[0]["players"], 15, player_stats, team_avg, schedule)
-    print(f"\n{teams[0]['name']} best lineup, week 15 "
+    lineup = best_lineup(teams[2]["players"], 15, player_stats, team_avg, schedule)
+    print(f"\n{teams[2]['name']} best lineup, week 15 "
           f"({lineup.projection.sum():.1f} projected):")
     print(lineup.round({"projection": 2}).to_string(index=False))

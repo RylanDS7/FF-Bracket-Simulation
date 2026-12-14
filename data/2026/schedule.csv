@@ -208,9 +208,9 @@ game_id,week,gameday,gametime,away_team,home_team,away_score,home_score,spread_l
 2026_14_BUF_GB,14,2026-12-13,20:20,BUF,GB,40.0,37.0,-2.5,51.5,outdoors,True
 2026_14_PIT_JAX,14,2026-12-14,20:15,PIT,JAX,,,6.0,37.5,outdoors,False
 2026_15_SF_LAC,15,2026-12-17,20:15,SF,LAC,,,-12.5,49.5,dome,False
-2026_15_SEA_PHI,15,2026-12-19,17:00,SEA,PHI,,,-10.5,39.5,outdoors,False
+2026_15_SEA_PHI,15,2026-12-19,17:00,SEA,PHI,,,-10.0,39.5,outdoors,False
 2026_15_CHI_BUF,15,2026-12-19,20:20,CHI,BUF,,,2.5,54.5,outdoors,False
-2026_15_ATL_WAS,15,2026-12-20,13:00,ATL,WAS,,,6.0,40.5,outdoors,False
+2026_15_ATL_WAS,15,2026-12-20,13:00,ATL,WAS,,,5.5,40.5,outdoors,False
 2026_15_BAL_PIT,15,2026-12-20,13:00,BAL,PIT,,,3.0,38.5,outdoors,False
 2026_15_CIN_CAR,15,2026-12-20,13:00,CIN,CAR,,,-3.5,55.5,outdoors,False
 2026_15_CLE_NYG,15,2026-12-20,13:00,CLE,NYG,,,2.5,39.5,outdoors,False
@@ -221,7 +221,7 @@ game_id,week,gameday,gametime,away_team,home_team,away_score,home_score,spread_l
 2026_15_NYJ_ARI,15,2026-12-20,16:05,NYJ,ARI,,,-3.5,44.5,,False
 2026_15_DAL_LA,15,2026-12-20,16:25,DAL,LA,,,3.5,51.5,dome,False
 2026_15_DEN_LV,15,2026-12-20,16:25,DEN,LV,,,-6.0,44.5,dome,False
-2026_15_DET_MIN,15,2026-12-20,20:20,DET,MIN,,,3.5,46.5,dome,False
+2026_15_DET_MIN,15,2026-12-20,20:20,DET,MIN,,,3.5,45.5,dome,False
 2026_15_NE_KC,15,2026-12-21,20:15,NE,KC,,,10.5,38.5,outdoors,False
 2026_16_HOU_PHI,16,2026-12-24,20:15,HOU,PHI,,,,,outdoors,False
 2026_16_GB_CHI,16,2026-12-25,13:00,GB,CHI,,,,,outdoors,False
