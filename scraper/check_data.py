@@ -8,8 +8,8 @@ It also prints a short report of suspicious data: duplicate player-weeks, player
 DNP weeks, and per-week row counts.
 
 Usage:
-  python scraper/check_data.py                     # current season, top 12 per position, PPR
-  python scraper/check_data.py --top 20 --scoring half_ppr --season 2026
+  python scraper/check_data.py                     # current season, top 12 per position
+  python scraper/check_data.py --top 20 --season 2026
 """
 
 from __future__ import annotations
@@ -60,7 +60,7 @@ def team_on_week(rows_p: pd.DataFrame, week: int) -> str:
 
 
 def plot_position(pos: str, df: pd.DataFrame, weeks: list[int], team_weeks: dict[str, set[int]],
-                  scheduled: dict[str, set[int]], pts_col: str, scoring: str, season: int, out: Path) -> None:
+                  scheduled: dict[str, set[int]], pts_col: str, season: int, out: Path) -> None:
     players = (df[["player_id", "player", "pos_rank"]].drop_duplicates("player_id")
                .sort_values("pos_rank"))
     n = len(players)
@@ -115,7 +115,7 @@ def plot_position(pos: str, df: pd.DataFrame, weeks: list[int], team_weeks: dict
 
     h = fig.get_figheight()
     fig.text(0.01, 1 - 0.15 / h, f"{season} {pos}: weekly fantasy points, top {n} "
-             f"({scoring.replace('_', ' ')})", ha="left", va="top", fontsize=12, color=INK)
+             "(PPR)", ha="left", va="top", fontsize=12, color=INK)
     fig.text(0.01, 1 - 0.42 / h, "Dashed line = average per game played. BYE = team idle, "
              "DNP = team played without them, TBD = game not played yet.",
              ha="left", va="top", fontsize=8, color=INK_2)
@@ -160,7 +160,6 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--season", type=int)
     ap.add_argument("--top", type=int, default=12, help="players per position to plot")
-    ap.add_argument("--scoring", default="ppr", choices=["ppr", "half_ppr", "std"])
     ap.add_argument("--data", type=Path, default=ROOT / "data")
     args = ap.parse_args()
 
@@ -170,13 +169,7 @@ def main() -> None:
     sched = pd.read_csv(folder / "schedule.csv")
     meta = json.loads((folder / "metadata.json").read_text())
     weeks = meta["weeks"]
-    pts_col = f"pts_{args.scoring}"
-
-    # Rank by the chosen scoring so --scoring changes who counts as "top".
-    totals = weekly.groupby(["player_id", "position"])[pts_col].sum().reset_index()
-    totals["pos_rank"] = (totals.groupby("position")[pts_col]
-                          .rank(method="first", ascending=False).astype(int))
-    weekly = weekly.drop(columns="pos_rank").merge(totals[["player_id", "pos_rank"]], on="player_id")
+    pts_col = "pts_ppr"
     top = weekly[weekly.pos_rank <= args.top]
 
     played = sched[sched.week.isin(weeks) & sched.completed]
@@ -189,8 +182,8 @@ def main() -> None:
         sub = top[top.position == pos]
         if sub.empty:
             continue
-        path = out_dir / f"weekly_{pos}_{args.scoring}.png"
-        plot_position(pos, sub, weeks, team_weeks, scheduled, pts_col, args.scoring, season, path)
+        path = out_dir / f"weekly_{pos}.png"
+        plot_position(pos, sub, weeks, team_weeks, scheduled, pts_col, season, path)
         print(f"Wrote {path}")
 
     report(weekly, top, team_weeks, weeks, pts_col)

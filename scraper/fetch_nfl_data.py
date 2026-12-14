@@ -10,8 +10,10 @@ Outputs (in data/<season>/):
   metadata.json         season, weeks covered, scoring rules, row counts, source URLs
 
 Usage:
-  python scraper/fetch_nfl_data.py                 # current season, weeks 1-14, PPR ranking
-  python scraper/fetch_nfl_data.py --season 2026 --weeks 1-14 --rank-by half_ppr
+  python scraper/fetch_nfl_data.py                 # current season, weeks 1-14
+  python scraper/fetch_nfl_data.py --season 2026 --weeks 1-14
+
+All fantasy points are full PPR.
 """
 
 from __future__ import annotations
@@ -32,7 +34,6 @@ TEAM_URL = NFLVERSE + "/stats_team/stats_team_week_{season}.csv"
 SCHEDULE_URL = "https://github.com/nflverse/nfldata/raw/master/data/games.csv"
 
 TOP_N = {"QB": 40, "RB": 75, "WR": 75, "TE": 75, "K": 40, "DST": 40}
-SCORING_COLS = ["pts_std", "pts_half_ppr", "pts_ppr"]
 
 # Kicker scoring (ESPN-style)
 K_RULES = {
@@ -46,7 +47,7 @@ DST_RULES = {
     "pa_tiers": [(0, 5), (6, 4), (13, 3), (17, 1), (27, 0), (34, -1), (45, -3), (999, -5)],
 }
 # Note: offensive skill-position scoring is nflverse's: 0.04/pass yd, 4/pass TD, -2/INT,
-# 0.1/rush+rec yd, 6/TD, 2/2pt, -2/fumble lost; PPR adds 1/rec, half PPR 0.5/rec.
+# 0.1/rush+rec yd, 6/TD, 2/2pt, -2/fumble lost, plus 1/reception (PPR).
 
 
 def current_season(today: dt.date | None = None) -> int:
@@ -84,15 +85,13 @@ def load_schedule(season: int) -> pd.DataFrame:
 
 def skill_player_rows(stats: pd.DataFrame) -> pd.DataFrame:
     df = stats[stats.position.isin(["QB", "RB", "WR", "TE"])].copy()
-    df["pts_std"] = df.fantasy_points
     df["pts_ppr"] = df.fantasy_points_ppr
-    df["pts_half_ppr"] = (df.pts_std + df.pts_ppr) / 2
     keep = ["completions", "attempts", "passing_yards", "passing_tds", "passing_interceptions",
             "carries", "rushing_yards", "rushing_tds", "targets", "receptions",
             "receiving_yards", "receiving_tds", "fumbles_lost_total"]
     df["player"] = df.player_display_name
     return df[["player_id", "player", "position", "team", "opponent_team", "week", "game_id"]
-              + keep + SCORING_COLS]
+              + keep + ["pts_ppr"]]
 
 
 def kicker_rows(stats: pd.DataFrame) -> pd.DataFrame:
@@ -104,11 +103,10 @@ def kicker_rows(stats: pd.DataFrame) -> pd.DataFrame:
     pts = (K_RULES["pat_made"] * f("pat_made") + K_RULES["pat_missed"] * f("pat_missed")
            + K_RULES["fg_0_39"] * fg_0_39 + K_RULES["fg_40_49"] * fg_40_49
            + K_RULES["fg_50_plus"] * fg_50 + K_RULES["fg_missed"] * f("fg_missed"))
-    for c in SCORING_COLS:
-        df[c] = pts
+    df["pts_ppr"] = pts
     df["player"] = df.player_display_name
     return df[["player_id", "player", "position", "team", "opponent_team", "week", "game_id",
-               "fg_made", "fg_att", "fg_long", "pat_made", "pat_att"] + SCORING_COLS]
+               "fg_made", "fg_att", "fg_long", "pat_made", "pat_att", "pts_ppr"]]
 
 
 def points_allowed_score(pa: float) -> int:
@@ -141,27 +139,26 @@ def dst_rows(team: pd.DataFrame, sched: pd.DataFrame) -> pd.DataFrame:
            + DST_RULES["fum_rec"] * t.fum_rec + DST_RULES["td"] * t.tds
            + DST_RULES["safety"] * t.safeties + DST_RULES["blocked_kick"] * t.blocked_kicks
            + t.pa.map(points_allowed_score))
-    for c in SCORING_COLS:
-        t[c] = pts
+    t["pts_ppr"] = pts
     t["player_id"] = "DST_" + t.team
     t["player"] = t.team + " D/ST"
     t["position"] = "DST"
     t = t.rename(columns={"pa": "points_allowed"})
     return t[["player_id", "player", "position", "team", "opponent_team", "week", "game_id",
-              "sacks", "int", "fum_rec", "tds", "safeties", "blocked_kicks", "points_allowed"]
-             + SCORING_COLS]
+              "sacks", "int", "fum_rec", "tds", "safeties", "blocked_kicks", "points_allowed",
+              "pts_ppr"]]
 
 
 def build_points_allowed(all_rows: pd.DataFrame) -> pd.DataFrame:
     """Sum every player's fantasy points by (game, defense faced, position)."""
-    g = (all_rows.groupby(["game_id", "week", "opponent_team", "team", "position"])[SCORING_COLS]
+    g = (all_rows.groupby(["game_id", "week", "opponent_team", "team", "position"]).pts_ppr
          .sum().reset_index()
          .rename(columns={"opponent_team": "defense", "team": "offense"}))
     wide = g.pivot_table(index=["game_id", "week", "defense", "offense"], columns="position",
-                         values=SCORING_COLS, fill_value=0.0)
-    wide.columns = [f"{pos}_{col.removeprefix('pts_')}" for col, pos in wide.columns]
-    order = [f"{pos}_{s}" for s in ["ppr", "half_ppr", "std"]
-             for pos in ["QB", "RB", "WR", "TE", "K", "DST"] if f"{pos}_{s}" in wide.columns]
+                         values="pts_ppr", fill_value=0.0)
+    wide.columns = [f"{pos}_ppr" for pos in wide.columns]
+    order = [f"{pos}_ppr" for pos in ["QB", "RB", "WR", "TE", "K", "DST"]
+             if f"{pos}_ppr" in wide.columns]
     return wide[order].reset_index().sort_values(["week", "defense"]).reset_index(drop=True)
 
 
@@ -169,12 +166,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--season", type=int, default=current_season())
     ap.add_argument("--weeks", default="1-14", help="e.g. 1-14 or 1,2,5-8")
-    ap.add_argument("--rank-by", default="ppr", choices=["ppr", "half_ppr", "std"],
-                    help="scoring used to pick the top-N players per position")
     ap.add_argument("--out", type=Path, default=Path(__file__).resolve().parent.parent / "data")
     args = ap.parse_args()
     weeks = parse_weeks(args.weeks)
-    rank_col = f"pts_{args.rank_by}"
 
     print(f"Fetching {args.season} season, weeks {weeks[0]}-{weeks[-1]}", file=sys.stderr)
     sched = load_schedule(args.season)
@@ -198,7 +192,7 @@ def main() -> None:
                           dst_rows(team, sched)], ignore_index=True)
 
     totals = (all_rows.groupby(["player_id", "position"])
-              .agg(season_pts=(rank_col, "sum"), games_played=("game_id", "nunique"))
+              .agg(season_pts=("pts_ppr", "sum"), games_played=("game_id", "nunique"))
               .reset_index())
     totals["pos_rank"] = (totals.groupby("position").season_pts
                           .rank(method="first", ascending=False).astype(int))
@@ -207,8 +201,7 @@ def main() -> None:
                             on="player_id")
     weekly["position"] = pd.Categorical(weekly.position, list(TOP_N))
     weekly = weekly.sort_values(["position", "pos_rank", "week"]).reset_index(drop=True)
-    for c in SCORING_COLS + ["season_pts"]:
-        weekly[c] = weekly[c].round(2)
+    weekly[["pts_ppr", "season_pts"]] = weekly[["pts_ppr", "season_pts"]].round(2)
 
     allowed = build_points_allowed(all_rows).round(2)
 
@@ -221,14 +214,14 @@ def main() -> None:
         "season": args.season,
         "weeks": weeks,
         "generated_at": dt.datetime.now().isoformat(timespec="seconds"),
-        "ranked_by": args.rank_by,
+        "scoring_format": "ppr",
         "top_n": TOP_N,
         "games_pending": list(pending.game_id),
         "players_per_position": weekly.groupby("position", observed=True).player_id.nunique().to_dict(),
         "rows": {"players_weekly": len(weekly), "points_allowed": len(allowed), "schedule": len(sched)},
         "scoring": {
             "offense": "nflverse: 0.04/pass yd, 4/pass TD, -2/INT, 0.1/rush+rec yd, 6/TD, "
-                       "2/2pt, -2/fumble lost; half PPR +0.5/rec, PPR +1/rec",
+                       "2/2pt, -2/fumble lost, 1/reception",
             "kicker": K_RULES,
             "dst": {**DST_RULES, "pa_tiers": [list(x) for x in DST_RULES["pa_tiers"]]},
         },

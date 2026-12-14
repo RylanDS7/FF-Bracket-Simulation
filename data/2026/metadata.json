@@ -16,8 +16,8 @@
     13,
     14
   ],
-  "generated_at": "2026-12-14T09:28:28",
-  "ranked_by": "ppr",
+  "generated_at": "2026-12-14T09:56:58",
+  "scoring_format": "ppr",
   "top_n": {
     "QB": 40,
     "RB": 75,
@@ -43,7 +43,7 @@
     "schedule": 272
   },
   "scoring": {
-    "offense": "nflverse: 0.04/pass yd, 4/pass TD, -2/INT, 0.1/rush+rec yd, 6/TD, 2/2pt, -2/fumble lost; half PPR +0.5/rec, PPR +1/rec",
+    "offense": "nflverse: 0.04/pass yd, 4/pass TD, -2/INT, 0.1/rush+rec yd, 6/TD, 2/2pt, -2/fumble lost, 1/reception",
     "kicker": {
       "pat_made": 1,
       "pat_missed": -1,
