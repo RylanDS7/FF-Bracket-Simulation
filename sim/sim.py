@@ -6,9 +6,12 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
+
+rng = np.random.default_rng()
 
 
 def latest_season(data_dir: Path = DATA_DIR) -> int:
@@ -26,7 +29,22 @@ def load_data(season: int | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     return player_stats, team_avg
 
 
+def predict_performace(player, opponent):
+    pos = player_stats.loc[player_stats['player'] == player, 'position'].iloc[0]
+    ratio_mean = player_stats.loc[player_stats['player'] == player, 'ratio_mean'].iloc[0]
+    ratio_std = player_stats.loc[player_stats['player'] == player, 'ratio_std'].iloc[0]
+
+    opponent_performace = team_avg.loc[team_avg['team'] == opponent, pos+'_ppr'].iloc[0]
+
+    ratio_predicted = rng.normal(loc=ratio_mean, scale=ratio_std)
+    pts_predicted = opponent_performace * ratio_predicted
+
+    return pts_predicted
+
+
 if __name__ == "__main__":
     player_stats, team_avg = load_data()
-    print(f"player_ratio_stats: {len(player_stats)} players")
-    print(f"team_avg_allowed: {len(team_avg)} teams")
+    print(player_stats)
+    print(team_avg)
+    pts = predict_performace('Joe Burrow', 'TEN')
+    print(pts)
