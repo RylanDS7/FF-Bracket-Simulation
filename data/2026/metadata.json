@@ -1,0 +1,103 @@
+{
+  "season": 2026,
+  "weeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "generated_at": "2026-12-14T09:28:28",
+  "ranked_by": "ppr",
+  "top_n": {
+    "QB": 40,
+    "RB": 75,
+    "WR": 75,
+    "TE": 75,
+    "K": 40,
+    "DST": 40
+  },
+  "games_pending": [
+    "2026_14_PIT_JAX"
+  ],
+  "players_per_position": {
+    "QB": 40,
+    "RB": 75,
+    "WR": 75,
+    "TE": 75,
+    "K": 39,
+    "DST": 32
+  },
+  "rows": {
+    "players_weekly": 3652,
+    "points_allowed": 414,
+    "schedule": 272
+  },
+  "scoring": {
+    "offense": "nflverse: 0.04/pass yd, 4/pass TD, -2/INT, 0.1/rush+rec yd, 6/TD, 2/2pt, -2/fumble lost; half PPR +0.5/rec, PPR +1/rec",
+    "kicker": {
+      "pat_made": 1,
+      "pat_missed": -1,
+      "fg_0_39": 3,
+      "fg_40_49": 4,
+      "fg_50_plus": 5,
+      "fg_missed": -1
+    },
+    "dst": {
+      "sack": 1,
+      "int": 2,
+      "fum_rec": 2,
+      "td": 6,
+      "safety": 2,
+      "blocked_kick": 2,
+      "pa_tiers": [
+        [
+          0,
+          5
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          13,
+          3
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          27,
+          0
+        ],
+        [
+          34,
+          -1
+        ],
+        [
+          45,
+          -3
+        ],
+        [
+          999,
+          -5
+        ]
+      ]
+    }
+  },
+  "sources": [
+    "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2026.csv",
+    "https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2026.csv",
+    "https://github.com/nflverse/nfldata/raw/master/data/games.csv"
+  ]
+}
