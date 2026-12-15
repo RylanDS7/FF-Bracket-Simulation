@@ -4,6 +4,7 @@ Reads a log written by sim.py's monte_carlo_simulate (one line per simulation, t
 1st-6th place order) and saves two charts to sim/figs/:
 
   <log>_win.png     percent chance each team wins the league, highest on the left
+  <log>_finals.png  chance of each championship matchup (1st vs 2nd place), most likely on top
   <log>_places.png  six panels, one per finishing place (1st-6th), each showing every
                     team's percent chance of finishing there, teams in seed order
 
@@ -121,6 +122,36 @@ def plot_places(pct: pd.DataFrame, n: int, out: Path) -> None:
     fig.savefig(out, dpi=150)
 
 
+def final_matchups(placements: pd.DataFrame, teams: list[str]) -> pd.Series:
+    """Percent of simulations each championship matchup happened, most likely first.
+    A matchup is the 1st- and 2nd-place teams, written higher seed first ("A vs B")."""
+    seed = {name: i for i, name in enumerate(teams)}
+    matchups = [" vs ".join(sorted(pair, key=seed.get))
+                for pair in zip(placements.place_1, placements.place_2)]
+    return pd.Series(matchups).value_counts(normalize=True) * 100
+
+
+def plot_finals(finals: pd.Series, n: int, out: Path) -> None:
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(8, 0.5 * len(finals) + 1.4))
+    bars = ax.barh(finals.index[::-1], finals.values[::-1], height=0.6, color=BAR, zorder=2)
+    for bar, v in zip(bars, finals.values[::-1]):
+        ax.text(bar.get_width(), bar.get_y() + bar.get_height() / 2, f" {v:.1f}%",
+                ha="left", va="center", fontsize=9, color=INK)
+    ax.set_xlim(0, finals.max() * 1.15)
+    ax.set_xlabel("Chance (%)", color=INK_2, fontsize=9)
+    ax.grid(axis="x", color=GRID, lw=0.8, zorder=0)
+    ax.tick_params(colors=INK_2, length=0, labelsize=9)
+    for side in ("top", "right", "bottom"):
+        ax.spines[side].set_visible(False)
+    ax.spines["left"].set_color(INK_2)
+    ax.set_title(f"Chance of each championship matchup ({n:,} simulations)", loc="left",
+                 fontsize=12, color=INK, pad=12)
+    fig.tight_layout()
+    fig.savefig(out, dpi=150)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("log", nargs="?", type=Path, help="placement log (default: most recent)")
@@ -143,7 +174,12 @@ def main() -> None:
     places_out = FIG_DIR / f"{log.stem}_places.png"
     plot_win(pct, n, win_out)
     plot_places(pct, n, places_out)
-    print(f"Saved {win_out}\nSaved {places_out}")
+    finals = final_matchups(placements, teams)
+    finals_out = FIG_DIR / f"{log.stem}_finals.png"
+    plot_finals(finals, n, finals_out)
+    print("\nChampionship matchups (%):")
+    print(finals.round(1).to_string())
+    print(f"Saved {win_out}\nSaved {places_out}\nSaved {finals_out}")
     if args.show:
         plt.show()
 
